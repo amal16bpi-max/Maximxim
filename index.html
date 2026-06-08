@@ -1,0 +1,379 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maxim Income Tracker</title>
+
+<style>
+body{
+font-family:Segoe UI,sans-serif;
+background:#f4f6f9;
+max-width:900px;
+margin:auto;
+padding:15px;
+}
+
+.card{
+background:white;
+padding:16px;
+border-radius:16px;
+margin-bottom:12px;
+box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+
+h1,h2{
+margin:0 0 10px;
+}
+
+.big{
+font-size:34px;
+font-weight:bold;
+color:#16a34a;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:10px;
+}
+
+.btn{
+border:none;
+padding:10px;
+border-radius:10px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.primary{background:#2563eb;color:white;}
+.success{background:#16a34a;color:white;}
+.danger{background:#dc2626;color:white;}
+.gray{background:#64748b;color:white;}
+
+.order{
+border:1px solid #ddd;
+padding:10px;
+border-radius:10px;
+margin-top:10px;
+}
+
+.row{
+display:flex;
+gap:8px;
+margin-top:8px;
+}
+
+.row button{
+flex:1;
+}
+
+.history{
+margin-top:10px;
+border-top:1px solid #ddd;
+padding-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🚕 Maxim Income Tracker</h1>
+
+<div class="card">
+<h2>Keuntungan Bersih</h2>
+<div id="profit" class="big">Rp0</div>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>💰 Saldo Awal</h3>
+<div id="modalAwal">Rp0</div>
+<br>
+<button class="btn primary" onclick="setModalAwal()">Edit</button>
+</div>
+
+<div class="card">
+<h3>⛽ Bensin</h3>
+<div id="bensin">Rp0</div>
+<br>
+<button class="btn success" onclick="tambahBensin()">+</button>
+<button class="btn danger" onclick="kurangBensin()">-</button>
+</div>
+
+<div class="card">
+<h3>💳 Top Up Saldo</h3>
+<div id="saldo">Rp0</div>
+<br>
+<button class="btn success" onclick="tambahSaldo()">+</button>
+<button class="btn danger" onclick="kurangSaldo()">-</button>
+</div>
+
+</div>
+
+<div class="card">
+<h2>Statistik</h2>
+
+<p>Total Kotor : <b id="kotor">Rp0</b></p>
+<p>Total Bersih : <b id="bersih">Rp0</b></p>
+<p>Total Potongan : <b id="potongan">Rp0</b></p>
+<p>Jumlah Order : <b id="jumlahOrder">0</b></p>
+
+<br>
+
+<button class="btn success" onclick="tambahOrder()">
++ Tambah Order
+</button>
+
+<button class="btn gray" onclick="simpanHariIni()">
+📅 Simpan Hari Ini
+</button>
+
+</div>
+
+<div class="card">
+<h2>Daftar Order</h2>
+<div id="orders"></div>
+</div>
+
+<div class="card">
+<h2>Riwayat Harian</h2>
+<div id="history"></div>
+</div>
+
+<script>
+
+let orders =
+JSON.parse(localStorage.getItem("orders")) || [];
+
+let bensin =
+Number(localStorage.getItem("bensin")) || 0;
+
+let saldo =
+Number(localStorage.getItem("saldo")) || 0;
+
+let modalAwal =
+Number(localStorage.getItem("modalAwal")) || 0;
+
+let historyData =
+JSON.parse(localStorage.getItem("history")) || [];
+
+function save(){
+localStorage.setItem("orders",JSON.stringify(orders));
+localStorage.setItem("bensin",bensin);
+localStorage.setItem("saldo",saldo);
+localStorage.setItem("modalAwal",modalAwal);
+localStorage.setItem("history",JSON.stringify(historyData));
+}
+
+function rp(n){
+return "Rp" + Number(n).toLocaleString("id-ID");
+}
+
+function update(){
+
+let totalKotor =
+orders.reduce((a,b)=>a+b.kotor,0);
+
+let totalBersih =
+orders.reduce((a,b)=>a+b.bersih,0);
+
+let totalPotongan =
+totalKotor-totalBersih;
+
+let profit =
+totalBersih +
+modalAwal -
+bensin -
+saldo;
+
+document.getElementById("profit").innerText=rp(profit);
+document.getElementById("modalAwal").innerText=rp(modalAwal);
+document.getElementById("bensin").innerText=rp(bensin);
+document.getElementById("saldo").innerText=rp(saldo);
+
+document.getElementById("kotor").innerText=rp(totalKotor);
+document.getElementById("bersih").innerText=rp(totalBersih);
+document.getElementById("potongan").innerText=rp(totalPotongan);
+document.getElementById("jumlahOrder").innerText=orders.length;
+
+renderOrders();
+renderHistory();
+
+save();
+}
+
+function setModalAwal(){
+let v=prompt("Masukkan saldo awal",modalAwal);
+if(v!==null){
+modalAwal=Number(v);
+update();
+}
+}
+
+function tambahBensin(){
+let v=prompt("Tambah bensin");
+if(v!==null){
+bensin+=Number(v);
+update();
+}
+}
+
+function kurangBensin(){
+let v=prompt("Kurangi bensin");
+if(v!==null){
+bensin-=Number(v);
+update();
+}
+}
+
+function tambahSaldo(){
+let v=prompt("Tambah top up saldo");
+if(v!==null){
+saldo+=Number(v);
+update();
+}
+}
+
+function kurangSaldo(){
+let v=prompt("Kurangi top up saldo");
+if(v!==null){
+saldo-=Number(v);
+update();
+}
+}
+
+function tambahOrder(){
+
+let kotor=prompt("Tarif kotor");
+if(kotor===null)return;
+
+let bersih=prompt("Tarif bersih");
+if(bersih===null)return;
+
+orders.push({
+id:Date.now(),
+kotor:Number(kotor),
+bersih:Number(bersih)
+});
+
+update();
+}
+
+function editOrder(id){
+
+let o=orders.find(x=>x.id===id);
+
+let k=prompt("Edit kotor",o.kotor);
+if(k===null)return;
+
+let b=prompt("Edit bersih",o.bersih);
+if(b===null)return;
+
+o.kotor=Number(k);
+o.bersih=Number(b);
+
+update();
+}
+
+function hapusOrder(id){
+
+if(!confirm("Hapus order?")) return;
+
+orders=orders.filter(x=>x.id!==id);
+
+update();
+}
+
+function renderOrders(){
+
+let el=document.getElementById("orders");
+
+if(orders.length===0){
+el.innerHTML="Belum ada order";
+return;
+}
+
+el.innerHTML="";
+
+orders.forEach(o=>{
+
+el.innerHTML+=`
+<div class="order">
+<b>Order</b><br>
+Kotor : ${rp(o.kotor)}<br>
+Bersih : ${rp(o.bersih)}
+
+<div class="row">
+<button class="btn primary"
+onclick="editOrder(${o.id})">Edit</button>
+
+<button class="btn danger"
+onclick="hapusOrder(${o.id})">Hapus</button>
+</div>
+</div>
+`;
+
+});
+}
+
+function simpanHariIni(){
+
+let totalKotor=
+orders.reduce((a,b)=>a+b.kotor,0);
+
+let totalBersih=
+orders.reduce((a,b)=>a+b.bersih,0);
+
+let profit=
+totalBersih+modalAwal-bensin-saldo;
+
+historyData.unshift({
+tanggal:new Date().toLocaleDateString("id-ID"),
+kotor:totalKotor,
+bersih:totalBersih,
+profit:profit
+});
+
+orders=[];
+bensin=0;
+saldo=0;
+modalAwal=0;
+
+update();
+}
+
+function renderHistory(){
+
+let el=document.getElementById("history");
+
+if(historyData.length===0){
+el.innerHTML="Belum ada riwayat";
+return;
+}
+
+el.innerHTML="";
+
+historyData.forEach(h=>{
+
+el.innerHTML+=`
+<div class="history">
+<b>${h.tanggal}</b><br>
+Kotor : ${rp(h.kotor)}<br>
+Bersih : ${rp(h.bersih)}<br>
+Profit : ${rp(h.profit)}
+</div>
+`;
+
+});
+}
+
+update();
+
+</script>
+
+</body>
+</html>
+```
